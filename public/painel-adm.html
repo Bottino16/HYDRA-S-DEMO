@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>HYDRA-S DEMO | Administração</title><link rel="stylesheet" href="/ui-foundation.css"><link rel="stylesheet" href="/access.css"><link rel="stylesheet" href="/admin.css"><script src="/auth.js"></script><link rel="stylesheet" href="/ui-polish.css">
+</head>
+<body class="access-page admin-page"><script src="/access-theme.js"></script>
+<a class="access-skip" href="#admin-main">Ir para a gestão de contas</a>
+<header class="access-top"><a class="access-brand" href="/arthur.html"><span class="water-mark" aria-hidden="true">≈</span><span>HYDRA-S<small>INTELIGÊNCIA HÍDRICA</small></span></a><div class="admin-top-actions"><button type="button" data-access-theme>Alternar tema</button><button type="button" onclick="fazerLogout()">Encerrar sessão</button></div></header>
+<main class="container admin-layout" id="admin-main" tabindex="-1">
+<section class="admin-heading"><div><span class="access-eyebrow">ÁREA EXCLUSIVA MASTER</span><h1>Administração</h1><p>Contas organizadas. Acesso sob seu controle.</p></div><div class="admin-top-actions"><a href="/arthur.html" class="admin-link">← Voltar ao painel</a><button type="button" onclick="sdaChangePassword()">Trocar minha senha</button></div></section>
+<div class="admin-context"><span class="access-eyebrow">GESTÃO DA INSTALAÇÃO</span><p>MASTER administra o sistema. CLIENTE mantém as permissões já implementadas. Alterar uma classificação legada não representa contratação de serviço.</p></div>
+<section class="access-card admin-create" aria-labelledby="create-heading"><header class="admin-card-heading"><span class="admin-step" aria-hidden="true">01</span><div><h2 id="create-heading">Criar uma conta</h2><p>Um acesso próprio para cada pessoa autorizada.</p></div></header>
+<form class="form-row admin-form" id="create-user-form" novalidate><label class="access-field" for="novo-usuario">Nome de usuário<input type="text" id="novo-usuario" placeholder="Nome para entrar no sistema" autocomplete="off"></label><label class="access-field" for="nova-senha">Senha inicial<input type="password" id="nova-senha" autocomplete="new-password" placeholder="Defina uma senha forte" aria-describedby="password-guidance"></label><label class="access-field" for="novo-nivel">Papel de acesso<select id="novo-nivel"><option value="cliente">CLIENTE</option><option value="master">MASTER · administrador</option></select></label><label class="access-field" for="novo-plano">Classificação legada<select id="novo-plano" aria-describedby="legacy-guidance"><option value="basico">Básico</option><option value="premium">Premium</option></select></label><div class="admin-submit"><button type="submit" id="create-user-button" class="access-primary">Criar conta</button></div></form>
+<p class="admin-note" id="password-guidance">Use 12 ou mais caracteres, maiúscula, minúscula, número e símbolo. Evite padrões e o nome do usuário. A validação permanece no servidor.</p><p class="admin-note" id="legacy-guidance">Básico/Premium são valores legados do cadastro. Não indicam cobrança, assinatura ou novas permissões.</p><p class="access-feedback" id="admin-feedback" role="status"></p></section>
+<section class="access-card" aria-labelledby="users-heading"><header class="admin-card-heading"><span class="admin-step" aria-hidden="true">02</span><div><h2 id="users-heading">Contas da instalação</h2><p>Edite os dados ou redefina a senha de uma conta existente.</p></div></header><p class="access-feedback" id="users-feedback" role="status"></p><div class="admin-table-wrap" role="region" aria-label="Contas cadastradas" tabindex="0"><table class="admin-users"><caption>Usuários autorizados · senhas nunca são exibidas</caption><thead><tr><th scope="col">Usuário</th><th scope="col">Acesso</th><th scope="col">Classificação legada</th><th scope="col">Estado</th><th scope="col">Ações</th></tr></thead><tbody id="tabela-usuarios"><tr><td colspan="5">Carregando usuários do servidor…</td></tr></tbody></table></div></section>
+<section class="access-card" aria-labelledby="activity-heading"><header class="admin-card-heading"><span class="admin-step" aria-hidden="true">03</span><div><h2 id="activity-heading">Registro temporário desta tela</h2><p>Informa a abertura deste painel. Não é um histórico de auditoria e não é salvo no servidor.</p></div><button type="button" onclick="limparLogs()">Limpar registro local</button></header><div class="admin-table-wrap" role="region" aria-label="Registro local de acesso" tabindex="0"><table><thead><tr><th scope="col">Data / hora</th><th scope="col">Evento</th><th scope="col">Resultado</th></tr></thead><tbody id="tabela-logs"><tr><td id="log-data-atual">—</td><td>Abertura do painel MASTER nesta página.</td><td>Autenticado</td></tr></tbody></table></div></section>
+</main>
+<div class="modal-overlay" id="modalEdicao" hidden><section class="modal-content access-card" role="dialog" aria-modal="true" aria-labelledby="edit-heading" aria-describedby="edit-description"><header class="admin-card-heading"><div><span class="access-eyebrow">GESTÃO DE CONTA</span><h2 id="edit-heading">Editar usuário</h2></div><button type="button" class="close-btn" aria-label="Fechar edição" onclick="fecharModal()">✕</button></header><p class="admin-note" id="edit-description">Revise os dados antes de salvar. Deixe a senha vazia para manter a atual.</p><form id="edit-user-form" novalidate><input type="hidden" id="edit-id"><label class="access-field" for="edit-nome">Nome de usuário<input type="text" id="edit-nome" autocomplete="off"></label><label class="access-field" for="edit-senha">Nova senha · opcional<input type="password" id="edit-senha" autocomplete="new-password" placeholder="Em branco para manter a atual"></label><label class="access-field" for="edit-nivel">Papel de acesso<select id="edit-nivel"><option value="cliente">CLIENTE</option><option value="master">MASTER · administrador</option></select></label><label class="access-field" for="edit-plano">Classificação legada<select id="edit-plano"><option value="basico">Básico</option><option value="premium">Premium</option></select></label><p class="access-feedback" id="edit-feedback" role="status"></p><div class="modal-footer"><button type="button" onclick="fecharModal()">Cancelar</button><button type="submit" id="edit-user-button" class="access-primary">Salvar alterações</button></div></form></section></div>
+<div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div><footer class="access-bottom">HYDRA-S · Administração da instalação</footer>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const data=await window.sdaReady;
+            if(data.usuario.nivel!=='master'){location.replace('/arthur.html');return;}
+            carregarUsuarios();
+            document.getElementById('log-data-atual').textContent=new Date().toLocaleString('pt-BR');
+        });
+
+        // ==========================================
+        // CARREGAR E LISTAR USUÁRIOS
+        // ==========================================
+        function tableMessage(message){const body=document.getElementById('tabela-usuarios');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=5;cell.className='admin-empty';cell.textContent=message;row.append(cell);body.append(row);}
+        async function carregarUsuarios() {
+            const feedback=document.getElementById('users-feedback');feedback.textContent='Consultando contas…';feedback.dataset.state='loading';document.querySelector('.admin-table-wrap').setAttribute('aria-busy','true');tableMessage('Carregando contas…');
+            try {const resposta=await window.sdaRequest('/api/usuarios');if(!resposta.ok)throw new Error('Consulta indisponível.');const usuarios=await resposta.json();if(!Array.isArray(usuarios))throw new Error('Resposta inválida.');renderizarTabela(usuarios);feedback.textContent=usuarios.length?'Contas carregadas.':'Nenhuma conta retornada pelo servidor.';feedback.dataset.state='success';}
+            catch {tableMessage('Não foi possível consultar as contas. Atualize a página para tentar novamente.');feedback.textContent='Consulta indisponível. Nenhum dado antigo é apresentado como atual.';feedback.dataset.state='error';mostrarToast('Não foi possível carregar as contas do servidor.','error');}
+            finally{document.querySelector('.admin-table-wrap').setAttribute('aria-busy','false');}
+        }
+        function renderizarTabela(usuarios) {
+            const tbody=document.getElementById('tabela-usuarios');tbody.replaceChildren();if(!usuarios.length){tableMessage('Nenhuma conta cadastrada.');return;}
+            for(const user of usuarios){
+                const tr=document.createElement('tr');
+                const values=[['Usuário',user.usuario],['Acesso',user.nivel],['Classificação legada',user.plano],['Estado',user.ativo===true||user.ativo===1?'Ativa':user.ativo===false||user.ativo===0?'Desativada':'Não informado']];
+                values.forEach(([label,value],index)=>{const td=document.createElement('td');td.dataset.label=label;const content=document.createElement('span');content.textContent=value==null?'Não informado':String(value);if(index===1||index===3){content.className='admin-badge';if(index===1&&user.nivel==='master')content.classList.add('is-master');if(index===3&&content.textContent==='Ativa')content.classList.add('is-active');if(index===3&&content.textContent==='Desativada')content.classList.add('is-inactive');}td.append(content);tr.append(td);});
+                const actions=document.createElement('td');actions.className='actions-cell';actions.dataset.label='Ações';const group=document.createElement('div');
+                const edit=document.createElement('button');edit.type='button';edit.className='btn-action';edit.textContent='Editar / redefinir senha';edit.setAttribute('aria-label','Editar conta '+user.usuario);edit.addEventListener('click',()=>abrirModalEdicao(user.id,user.usuario,user.nivel,user.plano));
+                const remove=document.createElement('button');remove.type='button';remove.className='btn-action delete-action';remove.textContent='Excluir';remove.setAttribute('aria-label','Excluir conta '+user.usuario);remove.addEventListener('click',()=>deletarUsuario(user.id,user.usuario));group.append(edit,remove);actions.append(group);tr.append(actions);tbody.append(tr);
+            }
+        }
+        const pendingForms=new Set();
+        function formBusy(id,busy){const form=document.getElementById(id);form.setAttribute('aria-busy',String(busy));form.querySelectorAll('button,input,select').forEach(el=>el.disabled=busy);}
+        async function adicionarUsuario() {
+            const user = document.getElementById('novo-usuario').value.trim();
+            const pass = document.getElementById('nova-senha').value;
+            const nivel = document.getElementById('novo-nivel').value;
+            const plano = document.getElementById('novo-plano').value;
+
+            if (!user || !pass) {
+                mostrarToast('Preencha o usuário e a senha!', 'error');
+                return;
+            }
+
+            if(pendingForms.has('create'))return;pendingForms.add('create');formBusy('create-user-form',true);document.getElementById('admin-feedback').textContent='Criando conta…';
+            try {
+                const resposta = await window.sdaRequest('/api/usuarios', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario: user, senha: pass, nivel: nivel, plano: plano })
+                });
+
+                if (resposta.ok) {
+                    mostrarToast(`Usuário ${user} criado com sucesso!`, 'success');
+                    document.getElementById('novo-usuario').value = '';
+                    document.getElementById('nova-senha').value = '';
+                    carregarUsuarios(); 
+                } else {
+                    const erro = await resposta.json();
+                    mostrarToast(erro.mensagem || 'Erro ao criar usuário.', 'error');
+                }
+            } catch (erro) {
+                mostrarToast('Falha na comunicação com o servidor.', 'error');
+            } finally {pendingForms.delete('create');formBusy('create-user-form',false);}
+        }
+
+        // ==========================================
+        // LÓGICA DO MODAL DE EDIÇÃO
+        // ==========================================
+        let modalReturnFocus;
+        function abrirModalEdicao(id, nome, nivel, plano) {
+            // Preenche os inputs do modal com os dados atuais do usuário
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-nome').value = nome;
+            document.getElementById('edit-senha').value = ''; // Sempre limpo
+            document.getElementById('edit-nivel').value = nivel;
+            document.getElementById('edit-plano').value = plano;
+
+            // Mostra o Modal
+            modalReturnFocus=document.activeElement;document.getElementById('edit-feedback').textContent='';document.getElementById('modalEdicao').hidden=false;document.getElementById('modalEdicao').classList.add('active');document.getElementById('edit-nome').focus();
+        }
+
+        function fecharModal() {
+            // Esconde o modal
+            document.getElementById('modalEdicao').classList.remove('active');document.getElementById('modalEdicao').hidden=true;modalReturnFocus?.focus();
+        }
+
+        async function salvarEdicao() {
+            // Pega os dados que o admin digitou no modal
+            const id = document.getElementById('edit-id').value;
+            const nome = document.getElementById('edit-nome').value.trim();
+            const senha = document.getElementById('edit-senha').value;
+            const nivel = document.getElementById('edit-nivel').value;
+            const plano = document.getElementById('edit-plano').value;
+
+            if (!nome) {
+                mostrarToast('O nome do usuário não pode ficar vazio!', 'error');
+                return;
+            }
+
+            if(pendingForms.has('edit'))return;pendingForms.add('edit');formBusy('edit-user-form',true);document.getElementById('edit-feedback').textContent='Salvando alterações…';
+            try {
+                const resposta = await window.sdaRequest(`/api/usuarios/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario: nome, senha: senha, nivel: nivel, plano: plano })
+                });
+
+                if (resposta.ok) {
+                    mostrarToast('Usuário atualizado com sucesso!', 'success');
+                    fecharModal();      // Esconde o painel
+                    carregarUsuarios(); // Recarrega a tabela para ver a alteração
+                } else {
+                    const erro = await resposta.json();
+                    mostrarToast(erro.mensagem || 'Erro ao atualizar usuário.', 'error');
+                }
+            } catch (erro) {
+                mostrarToast('Falha de conexão com o servidor.', 'error');
+            } finally {pendingForms.delete('edit');formBusy('edit-user-form',false);}
+        }
+
+        async function deletarUsuario(id, nome) {
+            if(confirm(`ATENÇÃO: Tem certeza que deseja excluir permanentemente "${nome}"?`)) {
+                try {
+                    const resposta = await window.sdaRequest(`/api/usuarios/${id}`, { method: 'DELETE' });
+                    if (resposta.ok) {
+                        mostrarToast(`Usuário ${nome} excluído.`, 'success');
+                        carregarUsuarios(); 
+                    } else {
+                        mostrarToast('Erro ao excluir usuário.', 'error');
+                    }
+                } catch (erro) {
+                    mostrarToast('Falha ao conectar.', 'error');
+                }
+            }
+        }
+
+        function limparLogs() {
+            if(confirm("Limpar o registro temporário desta tela? Nenhum registro do servidor será apagado.")) {
+                document.getElementById('tabela-logs').innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">Sem registro local nesta tela.</td></tr>';
+                mostrarToast('Registro local limpo.', 'success');
+            }
+        }
+
+        function fazerLogout() { window.sdaLogout(); }
+
+        // Toasts
+        function mostrarToast(mensagem, tipo = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${tipo}`;
+            const icone = tipo === 'success' ? 'ph-fill ph-check-circle' : 'ph-fill ph-warning-circle';
+            toast.textContent = mensagem;
+            container.appendChild(toast);
+            const feedback=document.getElementById('admin-feedback');feedback.textContent=mensagem;feedback.dataset.state=tipo;const editFeedback=document.getElementById('edit-feedback');if(!document.getElementById('modalEdicao').hidden){editFeedback.textContent=mensagem;editFeedback.dataset.state=tipo;}
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease-out forwards';
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 3000);
+        }
+        document.getElementById('create-user-form').addEventListener('submit',event=>{event.preventDefault();adicionarUsuario();});
+        document.getElementById('edit-user-form').addEventListener('submit',event=>{event.preventDefault();salvarEdicao();});
+        document.getElementById('modalEdicao').addEventListener('keydown',event=>{
+            if(event.key==='Escape'&&!pendingForms.has('edit')){fecharModal();return;}
+            if(event.key!=='Tab')return;const controls=[...event.currentTarget.querySelectorAll('*')].filter(el=>['BUTTON','INPUT','SELECT'].includes(el.tagName)&&!el.disabled&&el.type!=='hidden');const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+        });
+    </script>
+<script src="/ui-polish.js"></script>
+</body></html>

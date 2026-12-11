@@ -1,0 +1,37 @@
+{
+  "name": "hydra-s-demo",
+  "version": "1.0.0",
+  "description": "Demonstracao independente do HYDRA-S, exclusivamente em simulacao",
+  "main": "server.js",
+  "scripts": {
+    "start": "node scripts/start-demo-local.js 3002",
+    "test": "node --test test/demo-smoke.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
+    "axios": "^1.13.6",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.3",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "mysql2": "^3.20.0",
+    "qrcode": "^1.5.4",
+    "serialport": "^13.0.0",
+    "socket.io": "^4.8.3"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "avr8js": "^0.21.1",
+    "jsdom": "^29.1.1",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2"
+  }
+}

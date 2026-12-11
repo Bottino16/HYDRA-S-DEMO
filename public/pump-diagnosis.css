@@ -1,0 +1,71 @@
+/* Operation-only layout. Nested groups isolate the controls from legacy scene grids. */
+#overview-section .digital-twin .dt-pump-deck.with-diagnosis {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch;
+}
+#overview-section .digital-twin .with-diagnosis>.circuit-link {display:flex;min-width:0}
+#overview-section .digital-twin .with-diagnosis .pump-card,
+#overview-section .digital-twin .with-diagnosis .pump-diagnosis {
+ box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ min-width:0;width:100%;margin:0;padding:20px;gap:0;text-align:left;
+ border:1px solid var(--line);border-top:2px solid color-mix(in srgb,var(--cyan) 60%,var(--line));border-radius:14px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--cyan) 4%,var(--panel)),var(--panel))!important;
+ box-shadow:0 8px 24px #0000000a;color:var(--ink);
+}
+#overview-section .with-diagnosis .operation-header {display:flex;align-items:flex-start;gap:12px;margin:0;padding:0;min-width:0}
+#overview-section .with-diagnosis .operation-identity {display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+#overview-section .with-diagnosis .operation-header>.operation-icon {
+ box-sizing:border-box;position:static;display:block;flex:0 0 40px;width:40px;height:40px;max-width:40px;
+ margin:0;padding:9px;overflow:hidden;opacity:1;fill:none;stroke:var(--cyan);color:var(--cyan);stroke-width:1.5;
+ stroke-linecap:round;stroke-linejoin:round;border:1px solid color-mix(in srgb,var(--cyan) 20%,var(--line));
+ border-radius:10px;background:color-mix(in srgb,var(--cyan) 7%,var(--base));
+}
+#overview-section .digital-twin .with-diagnosis .operation-identity .circuit-module-id,
+#overview-section .with-diagnosis .operation-identity .diagnosis-eyebrow {
+ position:static;margin:0;font-size:10px;line-height:1.5;letter-spacing:.12em;color:var(--cyan);
+}
+#overview-section .digital-twin .with-diagnosis .operation-identity .circuit-function,
+#overview-section .with-diagnosis .operation-identity h3 {
+ margin:0;font-size:18px;font-weight:500;line-height:1.4;letter-spacing:-.02em;text-transform:none;color:var(--ink);overflow-wrap:anywhere;
+}
+#overview-section .digital-twin .with-diagnosis .operation-identity .circuit-pump-route {
+ margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--muted);
+}
+#overview-section .with-diagnosis .operation-state {margin-top:16px;min-width:0}
+#overview-section .digital-twin .with-diagnosis .operation-state .circuit-confirmed-state {
+ display:block;box-sizing:border-box;min-height:0;margin:0;padding:8px 10px;border:1px solid var(--line);
+ border-radius:7px;background:var(--base);font-size:12px;line-height:1.5;color:var(--muted);
+}
+#overview-section .digital-twin .with-diagnosis .pump-card[data-state=on] .circuit-confirmed-state {color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+#overview-section .digital-twin .with-diagnosis .operation-state .circuit-pending,
+#overview-section .digital-twin .with-diagnosis .operation-state .circuit-command-error {margin:8px 0 0;font-size:12px;line-height:1.6}
+#overview-section .with-diagnosis .operation-controls {margin-top:14px;min-width:0}
+#overview-section .digital-twin .with-diagnosis .operation-controls>label {
+ display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;
+ margin:0;padding:0;border:0;font-size:12px;line-height:1.6;color:var(--muted);
+}
+#overview-section .digital-twin .with-diagnosis .operation-controls>label input {box-sizing:border-box;flex:0 0 70px;width:70px;min-height:44px}
+#overview-section .digital-twin .with-diagnosis .operation-controls .pump-actions {display:flex;gap:8px;margin:10px 0 0}
+#overview-section .digital-twin .with-diagnosis .operation-controls .pump-actions button {min-height:44px;font-size:13px;transition:border-color .15s,background-color .15s}
+#overview-section .with-diagnosis .operation-footer {margin-top:12px;min-width:0}
+#overview-section .digital-twin .with-diagnosis .operation-footer>.pump-feedback {min-height:0;margin:0;padding:0;border:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere;color:var(--muted)}
+#overview-section .digital-twin .with-diagnosis .operation-footer .legacy-manual {box-sizing:border-box;min-width:0;width:100%;margin:10px 0 0;padding:0!important;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+#overview-section .digital-twin .with-diagnosis .legacy-manual summary,
+#overview-section .with-diagnosis .diagnosis-details summary {box-sizing:border-box;min-height:44px;padding:10px 0;font-size:12px;line-height:1.6;cursor:pointer;color:var(--cyan)}
+#overview-section .digital-twin .with-diagnosis .legacy-manual[open] summary {margin-bottom:8px}
+#overview-section .with-diagnosis .diagnosis-status {display:block;margin-top:16px;font-size:15px;line-height:1.5;color:var(--muted)}
+#overview-section .with-diagnosis .diagnosis-status::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:currentColor;vertical-align:middle}
+#overview-section .with-diagnosis .pump-diagnosis[data-state=available] .diagnosis-status {color:var(--green)}
+#overview-section .with-diagnosis .pump-diagnosis[data-state=warning] .diagnosis-status {color:var(--dt-warning)}
+#overview-section .with-diagnosis .pump-diagnosis[data-state=critical] .diagnosis-status {color:var(--dt-danger)}
+#overview-section .with-diagnosis .diagnosis-message,
+#overview-section .with-diagnosis .diagnosis-guide {margin:7px 0 0;font-size:12px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+#overview-section .with-diagnosis .diagnosis-facts {margin:0;padding:0}
+#overview-section .with-diagnosis .diagnosis-summary {margin-top:12px}
+#overview-section .with-diagnosis .diagnosis-facts>div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.5}
+#overview-section .with-diagnosis .diagnosis-facts dt {color:var(--muted)}
+#overview-section .with-diagnosis .diagnosis-facts dd {margin:0;color:var(--ink);overflow-wrap:anywhere}
+#overview-section .with-diagnosis .diagnosis-details {min-width:0;margin-top:6px}
+#overview-section .with-diagnosis .diagnosis-guide {font-size:11px;margin-top:12px}
+@media(min-width:1800px){#overview-section .digital-twin .dt-pump-deck.with-diagnosis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){#overview-section .digital-twin .dt-pump-deck.with-diagnosis{grid-template-columns:1fr}#overview-section .digital-twin .with-diagnosis .pump-card,#overview-section .digital-twin .with-diagnosis .pump-diagnosis{padding:18px}}
+@media(prefers-reduced-motion:reduce){#overview-section .digital-twin .with-diagnosis .pump-actions button{transition:none}}

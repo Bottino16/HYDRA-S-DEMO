@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDA | Terminal SaaS</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="/auth.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    
+    <style>
+        /* === VARIÁVEIS SAAS MODERNAS === */
+        :root {
+            /* Dark Mode (Padrão SaaS) - Tons mais profundos e elegantes */
+            --bg-base: #0f1115; /* Fundo principal escuro com leve tom azulado */
+            --bg-panel: rgba(22, 24, 29, 0.7);
+            --bg-card: rgba(30, 33, 40, 0.6);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            --accent-glow: rgba(56, 189, 248, 0.2);
+            --accent: #38bdf8; /* Light Blue moderno */
+            --success: #10b981; /* Emerald */
+            --danger: #ef4444; /* Red */
+            --warning: #f59e0b; /* Amber */
+            --premium: #a855f7; /* Purple */
+
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+            
+            --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.5);
+            --glass-blur: blur(20px);
+        }
+
+        /* Light Mode (Elegante) */
+        body.light-mode {
+            --bg-base: #f8fafc;
+            --bg-panel: rgba(255, 255, 255, 0.85);
+            --bg-card: rgba(255, 255, 255, 0.95);
+            --border-color: rgba(0, 0, 0, 0.08);
+            --border-hover: rgba(0, 0, 0, 0.15);
+            
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            
+            --accent-glow: rgba(56, 189, 248, 0.15);
+            --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.06);
+        }
+
+        /* === RESET E LAYOUT GLOBAL === */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            background-image: radial-gradient(circle at top right, var(--accent-glow), transparent 40%);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* === SIDEBAR === */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-panel);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 28px;
+            z-index: 50;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.1);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 48px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent), #0284c7);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            box-shadow: 0 8px 24px var(--accent-glow);
+        }
+
+        .brand-text h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+        .brand-text p { margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; font-weight: 500;}
+
+        .nav-menu { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: left;
+            width: 100%;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .nav-btn i { font-size: 22px; transition: color 0.2s; }
+        .nav-btn:hover i { color: var(--accent); }
+        .nav-btn.danger:hover i { color: var(--danger); }
+        .nav-btn.danger:hover { color: var(--danger); background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.2); }
+
+        .status-badge {
+            margin-top: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* === MAIN CONTENT & BENTO GRID === */
+        .main-wrapper {
+            flex: 1;
+            padding: 40px 48px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 36px;
+        }
+        .page-header h2 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -1px; }
+        .page-header p { margin: 6px 0 0; color: var(--text-secondary); font-size: 15px; }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 24px;
+        }
+
+        .bento-card {
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .bento-card:hover { 
+            border-color: var(--border-hover); 
+            transform: translateY(-4px); 
+            box-shadow: var(--shadow-float); 
+        }
+        
+        .bento-card-header { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 20px; }
+        .bento-card-header i { font-size: 20px; color: var(--text-primary); }
+
+        /* Tamanhos do Grid */
+        .col-span-3 { grid-column: span 3; }
+        .col-span-4 { grid-column: span 4; }
+        .col-span-8 { grid-column: span 8; }
+        .col-span-12 { grid-column: span 12; }
+
+        /* === COMPONENTES DA UI === */
+        .stat-value { font-size: 46px; font-weight: 300; letter-spacing: -2px; margin-bottom: 16px; display: block; line-height: 1;}
+        .progress-bg { height: 8px; background: rgba(0,0,0,0.3); border-radius: 4px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);}
+        body.light-mode .progress-bg { background: rgba(0,0,0,0.08); box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);}
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .glow-danger { border-color: var(--danger) !important; box-shadow: 0 0 40px rgba(239, 68, 68, 0.15) inset; }
+
+        select, input {
+            background: rgba(0,0,0,0.2);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            width: 100%;
+            font-size: 14px;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.2s;
+            font-family: 'Inter', sans-serif;
+            margin-bottom: 14px;
+        }
+        body.light-mode select, body.light-mode input { background: rgba(255,255,255,0.5); }
+        select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+        .btn {
+            cursor: pointer; padding: 14px 18px; border-radius: var(--radius-sm);
+            font-size: 14px; font-weight: 600; width: 100%;
+            border: 1px solid transparent; transition: all 0.2s;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+            font-family: 'Inter', sans-serif; margin-bottom: 10px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 6px 20px var(--accent-glow); }
+        .btn-outline { background: transparent; border-color: var(--border-color); color: var(--text-primary); }
+        .btn-outline:hover { background: var(--bg-card); border-color: var(--border-hover); }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border-color: rgba(239, 68, 68, 0.2); }
+        .btn-danger:hover { background: var(--danger); color: #fff; box-shadow: 0 6px 20px rgba(239, 68, 68, 0.2); }
+        .btn-success { background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: rgba(16, 185, 129, 0.2); }
+        .btn-success:hover { background: var(--success); color: #fff; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.2); }
+
+        #graficoUmidade { height: 320px !important; width: 100% !important; }
+
+        /* Animações e Status */
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-secondary); }
+        .dot.online { background: var(--success); box-shadow: 0 0 12px var(--success); animation: pulse 2s infinite; }
+        .dot.offline { background: var(--danger); box-shadow: 0 0 12px var(--danger); }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+
+        .spin-anim { animation: spin 1.5s linear infinite; color: var(--accent) !important; filter: drop-shadow(0 0 12px var(--accent)); }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .text-pumping { color: var(--accent) !important; text-shadow: 0 0 10px var(--accent-glow); }
+
+        /* Painel Notificação / Alerta / Toast */
+        #painel-alerta { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); padding: 18px; border-radius: var(--radius-md); font-weight: 500; font-size: 15px; display: flex; align-items: center; gap: 14px; margin-bottom: 28px; backdrop-filter: var(--glass-blur); box-shadow: 0 4px 20px rgba(239, 68, 68, 0.1);}
+        
+        .relative { position: relative; }
+        .badge { position: absolute; top: 6px; right: 12px; background: var(--danger); color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);}
+        
+        .notification-panel { display: none; position: absolute; top: 10px; left: 105%; background: var(--bg-panel); backdrop-filter: blur(30px); border: 1px solid var(--border-color); border-radius: var(--radius-md); width: 340px; box-shadow: var(--shadow-float); z-index: 1000; max-height: 400px; overflow-y: auto; }
+        .notif-header { padding: 18px; font-weight: 600; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+        .notif-item { padding: 16px 18px; border-bottom: 1px solid var(--border-color); font-size: 13px; display: flex; gap: 14px; align-items: flex-start; transition: 0.2s;}
+        .notif-item:hover { background: rgba(255,255,255,0.03); }
+
+        #toast-container { position: fixed; bottom: 40px; right: 40px; z-index: 9999; display: flex; flex-direction: column; gap: 14px; }
+        .toast { background: var(--bg-panel); backdrop-filter: blur(20px); border: 1px solid var(--border-color); color: var(--text-primary); padding: 18px 24px; border-radius: var(--radius-md); box-shadow: var(--shadow-float); display: flex; align-items: center; gap: 14px; font-size: 15px; font-weight: 500; animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1), fadeOut 0.4s ease 3.6s forwards; border-left: 5px solid var(--accent); }
+        @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(20px); } }
+
+        /* Modais */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); align-items: center; justify-content: center; z-index: 10000; }
+        .modal-content { background: var(--bg-base); border: 1px solid var(--border-color); padding: 36px; border-radius: var(--radius-lg); width: 480px; max-width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-float); position: relative;}
+        .modal-content.large { width: 850px; }
+        
+        .month-picker { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 20px; }
+        .day-box-month { padding: 14px 0; border: 1px solid var(--border-color); text-align: center; cursor: pointer; font-size: 14px; border-radius: var(--radius-sm); transition: 0.2s; background: rgba(0,0,0,0.2); font-weight: 600; }
+        .day-box-month:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+        .day-box-month.selected { background: var(--accent); border-color: var(--accent); color: white; box-shadow: 0 4px 15px var(--accent-glow); }
+
+        /* === PREMIUM LOCK REFINADO === */
+        .bloqueado-basico { 
+            position: relative; 
+            overflow: hidden;
+            pointer-events: none; /* Impede clique */
+        }
+        .bloqueado-basico::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 17, 21, 0.6); /* Overlay escuro */
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 10;
+        }
+        body.light-mode .bloqueado-basico::before {
+            background: rgba(255, 255, 255, 0.6);
+        }
+        .bloqueado-basico::after { 
+            content: "🔒 RECURSO MASTER"; 
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            background: linear-gradient(135deg, var(--premium), #7e22ce); 
+            color: #fff; 
+            padding: 10px 24px; 
+            border-radius: 30px; 
+            font-weight: 700; 
+            font-size: 13px; 
+            box-shadow: 0 8px 24px rgba(168, 85, 247, 0.5); 
+            z-index: 11; 
+            letter-spacing: 1px; 
+            white-space: nowrap;
+        }
+
+        @media (max-width: 1024px) { .bento-grid { grid-template-columns: repeat(8, 1fr); } .col-span-4 { grid-column: span 8; } .sidebar { width: 220px; } }
+        @media (max-width: 768px) { body { flex-direction: column; overflow: auto; } .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-color); padding: 20px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; box-sizing: border-box;} .brand { margin-bottom: 0; } .nav-menu { flex-direction: row; width: 100%; gap: 8px; flex-wrap: wrap; margin-top: 20px; } .nav-btn { width: auto; padding: 10px 14px; flex: 1; justify-content: center;} .nav-btn span { display: none; } .status-badge { width: 100%; margin-top: 20px; justify-content: center; } .main-wrapper { padding: 20px; } .bento-grid { grid-template-columns: 1fr; display: flex; flex-direction: column; } .col-span-3, .col-span-8, .col-span-4 { grid-column: span 1; } }
+    </style>
+<link rel="stylesheet" href="/ui-foundation.css">
+<link rel="stylesheet" href="/dashboard.css">
+<link rel="stylesheet" href="/history.css">
+<link rel="stylesheet" href="/history-premium-v2.css">
+<link rel="stylesheet" href="/settings.css">
+<link rel="stylesheet" href="/cultivation-premium.css">
+<link rel="stylesheet" href="/assistant.css">
+<link rel="stylesheet" href="/ui-polish.css">
+<link rel="stylesheet" href="/overview-v2.css">
+<link rel="stylesheet" href="/water-experience.css">
+<link rel="stylesheet" href="/overview-v41.css">
+<link rel="stylesheet" href="/environment-v5.css">
+<link rel="stylesheet" href="/digital-twin.css">
+<link rel="stylesheet" href="/reservoir-monitoring.css">
+<link rel="stylesheet" href="/pump-diagnosis.css">
+<link rel="stylesheet" href="/sidebar-premium.css">
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<a class="skip-link" href="#main-content">Ir ao conteúdo</a>
+<header class="mobile-header"><span class="mobile-brand">◈ HYDRA-S</span><button id="menu-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false">☰ Menu</button></header>
+<button id="menu-backdrop" class="menu-backdrop" aria-label="Fechar menu" hidden></button>
+<aside class="sidebar" id="app-sidebar" aria-label="Navegação principal">
+    <div class="sidebar-brand-row"><div class="brand">
+        <div class="brand-icon"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"/></svg></div>
+        <div class="brand-text">
+            <h1>HYDRA-S</h1>
+            <p>INTELIGÊNCIA HÍDRICA</p>
+        </div>
+    </div>
+
+    <button id="sidebar-collapse" type="button" aria-controls="app-sidebar" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M14 8l-4 4 4 4M10 12h10"/></svg></button>
+    <button id="menu-close" type="button" aria-label="Fechar navegação">✕</button></div>
+    <nav class="nav-menu" aria-label="Áreas do sistema">
+        <div class="nav-group" role="group" aria-labelledby="nav-operation-label">
+        <span class="nav-caption" id="nav-operation-label">NAVEGAÇÃO PRINCIPAL</span>
+        <button type="button" class="nav-btn is-active" id="dashboard-nav" data-app-target="overview" aria-controls="overview-section" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span><span>Visão Geral</span></button>
+        <button type="button" class="nav-btn" id="history-nav" data-app-target="history" aria-controls="history-section"><span class="nav-symbol" aria-hidden="true">≡</span><span>Histórico e Eventos</span></button>
+        <button type="button" class="nav-btn" id="settings-nav" data-app-target="settings" aria-controls="settings-section"><span class="nav-symbol" aria-hidden="true">⚙</span><span>Configurações</span></button>
+        <div id="assistant-nav-slot"></div>
+        </div>
+        <div class="nav-group" role="group" aria-labelledby="nav-tools-label">
+        <span class="nav-caption" id="nav-tools-label">FERRAMENTAS</span>
+        <button class="nav-btn" onclick="abrirDoc()">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3ZM12 7v14"/></svg> <span>Documentação</span>
+        </button>
+
+        <button class="nav-btn" onclick="toggleTema()">
+            <svg id="icone-tema" class="nav-icon ph-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11Z"/></svg> <span>Alternar Tema</span>
+        </button>
+        <div class="notification-wrapper">
+        <button type="button" class="nav-btn" id="notification-toggle" aria-expanded="false" aria-controls="painel-notif" onclick="toggleNotificacoes()">
+            <span class="nav-symbol" aria-hidden="true">◉</span><span>Notificações</span><span class="badge" id="notif-badge" style="display:none">0</span>
+        </button>
+        <section class="notification-panel" id="painel-notif" aria-label="Alertas do sistema">
+            <div class="notif-header"><strong>Alertas do sistema</strong><button type="button" onclick="limparNotificacoes()">Limpar tudo</button></div>
+            <div id="lista-notif"></div>
+        </section>
+        </div>
+        <button class="nav-btn" onclick="toggleFullScreen()">
+            <svg id="icone-fullscreen" class="nav-icon ph-corners-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg> <span>Tela Cheia</span>
+        </button>
+
+        </div>
+        <div class="nav-group nav-session" role="group" aria-labelledby="nav-session-label"><span class="nav-caption" id="nav-session-label">CONTA E ADMINISTRAÇÃO</span>
+        <button class="nav-btn" onclick="sdaChangePassword()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5a5 5 0 1 1-2 9l-7 7H2v-3l7-7a5 5 0 0 1 5-6ZM16 8h.01"/></svg><span>Trocar senha</span></button>
+        <a href="painel-adm.html" id="admin-link" class="nav-btn">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6ZM8 12l3 3 5-6"/></svg> <span>Administração</span>
+        </a>
+        <a href="#" onclick="sdaLogout(); return false" class="nav-btn danger">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg> <span>Encerrar Sessão</span>
+        </a>
+        </div>
+    </nav>
+
+    <div class="status-badge">
+        <span class="dot" id="dot-status"></span>
+        <span id="status-conexao">Conectando...</span>
+    </div>
+</aside>
+
+<main class="main-content main-wrapper" id="main-content" tabindex="-1">
+<section id="overview-section" data-app-section="overview" class="app-section" aria-label="Visão Geral">
+    
+    <header class="page-header environmental-heading">
+        <div>
+            <span class="environment-eyebrow">TELEMETRIA / AMBIENTE</span>
+            <h2>Análise Ambiental</h2>
+            <p>Acompanhe o solo e as condições do ambiente, com a origem dos dados sempre visível.</p>
+        </div>
+    </header>
+
+    <div id="painel-alerta" style="display: none;">
+        <i class="ph-fill ph-warning-circle" style="font-size: 28px;"></i>
+        <span>Atenção: Anomalia crítica detectada no fluxo de água. Verifique a tubulação.</span>
+    </div>
+
+    <div class="bento-grid">
+        
+        <div class="bento-card col-span-3" id="card-solo">
+            <div class="bento-card-header"><i class="ph ph-plant" style="color: var(--success);"></i> Umidade do Solo</div>
+            <span class="stat-value" id="texto-umidade">--%</span>
+            <div class="progress-bg"><div class="progress-fill" id="prog-umidade" style="width: 0%; background: var(--success);"></div></div>
+        </div>
+
+        <div class="bento-card col-span-3">
+            <div class="bento-card-header"><i class="ph ph-thermometer" style="color: var(--warning);"></i> Temperatura</div>
+            <span class="stat-value" id="texto-temp" style="color: var(--warning);">--°C</span>
+            <div class="progress-bg"><div class="progress-fill" id="prog-temp" style="width: 0%; background: var(--warning);"></div></div>
+        </div>
+
+        <div class="bento-card col-span-3">
+            <div class="bento-card-header"><i class="ph ph-cloud-fog" style="color: var(--accent);"></i> Umidade do Ar</div>
+            <span class="stat-value" id="texto-umid-ar" style="color: var(--accent);">--%</span>
+            <div class="progress-bg"><div class="progress-fill" id="prog-umid-ar" style="width: 0%; background: var(--accent);"></div></div>
+        </div>
+
+        <div class="bento-card col-span-3">
+            <div class="bento-card-header"><i class="ph ph-drop" style="color: #60a5fa;"></i> Nível da Caixa</div>
+            <span class="stat-value" id="texto-agua">sem dados</span>
+            <div class="progress-bg"><div class="progress-fill" id="prog-agua" style="width: 0%; background: #60a5fa;"></div></div>
+        </div>
+
+        <div class="bento-card col-span-8 overview-chart environmental-chart" id="overview-chart">
+            <div class="bento-card-header" style="justify-content: space-between;">
+                <span style="display:flex; align-items:center; gap:10px;"><i class="ph ph-chart-line-up"></i> <span><strong>Dinâmica da umidade</strong><small>Histórico recente · escala relativa do sensor (%)</small></span></span>
+                <button class="btn btn-outline" onclick="baixarRelatorio()" style="width:auto; padding: 8px 14px; margin:0; font-size:12px;">
+                    <i class="ph ph-download-simple"></i> Exportar CSV
+                </button>
+            </div>
+            <div class="environment-chart-legend"><span><i aria-hidden="true"></i> Umidade do solo</span><span>0–100% · não volumétrica</span></div>
+            <div class="environment-chart-stage" style="position: relative; height: 320px; width: 100%;">
+                <p id="overview-chart-empty" role="status">Sem leituras disponíveis.
+O gráfico aparecerá quando houver dados.</p>
+                <canvas id="graficoUmidade" role="img" aria-label="Gráfico de umidade do solo. Consulte valores detalhados em Histórico e Eventos."></canvas>
+            </div>
+        </div>
+
+        <div class="bento-card col-span-4 recurso-premium overview-weather" id="overview-weather" data-available="false">
+            <div class="bento-card-header"><span class="environment-eyebrow">CONTEXTO EXTERNO</span><span id="weather-source" role="status">Aguardando consulta</span></div>
+            <h3>Condições do clima</h3>
+            <div class="weather-observation">
+                <i id="icone-clima" class="ph-fill ph-sun" style="font-size: 64px; color: var(--warning); filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.3));"></i>
+                <div>
+                    <div id="texto-clima" style="font-size: 26px; font-weight: 300; letter-spacing: -1px;">Carregando...</div>
+                    <div id="status-clima-rega" style="font-size: 13px; color: var(--success); font-weight: 600; text-transform: uppercase; margin-top: 4px;">Aguardando dados</div>
+                </div>
+            </div>
+            <p class="weather-note">Contexto informativo. A consulta não comprova condições no cultivo.</p>
+            <div class="weather-actions">
+                <button class="btn btn-outline" style="font-size: 13px; padding: 10px; flex: 1;" onclick="atualizarClimaSimulado()">🎮 Simular</button>
+                <button class="btn btn-primary" style="font-size: 13px; padding: 10px; flex: 1;" onclick="buscarClimaReal()">🛰️ Consultar clima</button>
+            </div>
+        </div>
+
+        <details class="bento-card col-span-4 legacy-manual"><summary>Ações adicionais • bomba 3</summary>
+            <div class="bento-card-header"><i class="ph ph-game-controller"></i> Comandos legados • mesma rota protegida</div>
+            
+            <div style="display: flex; gap: 14px; align-items: center; margin-bottom: 24px;">
+                <input type="number" id="tempo-manual" aria-label="Duração da irrigação manual em minutos" value="2" style="margin: 0; flex: 1; text-align: center; font-size: 24px; font-weight: 300;">
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1px;">MINUTOS</span>
+            </div>
+            
+            <button class="btn btn-primary" onclick="regarManual()" style="padding: 18px; font-size: 15px;"><i class="ph-fill ph-power" style="font-size: 22px;"></i> Solicitar irrigação • bomba 3</button>
+            <button class="btn btn-danger" onclick="pararRega()"><i class="ph-fill ph-stop-circle" style="font-size: 20px;"></i> Solicitar parada • bomba 3</button>
+            
+            <div style="text-align: center; margin-top: 36px; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                <i id="icone-bomba" class="ph-fill ph-engine" style="font-size: 54px; color: var(--text-secondary); transition: all 0.3s;"></i>
+                <div id="texto-bomba" style="font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1.5px;">STATUS: DESCONHECIDO</div>
+            </div>
+        </details>
+
+        <section class="settings-card settings-profiles recurso-premium" data-section-target="settings" aria-labelledby="profiles-heading">
+            <header class="settings-card-heading"><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21V10m0 5C5 15 3 11 3 6c6 0 9 3 9 9Zm0-4c0-6 4-9 9-9 0 6-3 9-9 9ZM6 21h12"/></svg></span><div><span class="hydra-eyebrow">01 / ESCOLHA O CULTIVO</span><h3 id="profiles-heading">Perfis de plantas</h3><p>Um cuidado para cada cultivo.</p></div></header>
+            <label class="settings-field" for="seletorPlanta">Perfil selecionado<select id="seletorPlanta" onchange="atualizarLimiteIdeal()"></select></label>
+            <p class="settings-note">A seleção é salva imediatamente e carrega o agendamento do perfil.</p>
+            <div id="settings-profile-cards" class="settings-profile-list" aria-label="Perfis disponíveis"></div>
+            <div class="settings-actions"><button class="btn btn-primary" onclick="abrirModalPerfil(false)">Novo perfil</button><button class="btn btn-outline" onclick="abrirModalPerfil(true)">Editar perfil</button><button class="btn btn-danger" onclick="excluirPerfil()">Excluir perfil</button></div>
+            <p id="profiles-feedback" class="settings-feedback" role="status"></p>
+        </section>
+        <section class="settings-card settings-schedule" data-section-target="settings" aria-labelledby="schedule-heading">
+            <header class="settings-card-heading"><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2v4m8-4v4M3 9h18M4 4h16v17H4Zm8 8v4l3 1"/></svg></span><div><span class="hydra-eyebrow">02 / DEFINA A ROTINA</span><h3 id="schedule-heading">Agendamento de irrigação</h3><p>O tempo certo para o perfil escolhido.</p></div></header>
+            <p id="settings-schedule-profile" class="settings-context"></p>
+            <div class="schedule-saved"><div class="schedule-saved-heading"><span>ÚLTIMA CONFIRMAÇÃO DO BACKEND</span><strong id="schedule-state" role="status">Carregando rotina…</strong></div><dl><div><dt>Horário salvo</dt><dd id="schedule-saved-time">Sem dados</dd></div><div><dt>Duração salva</dt><dd id="schedule-saved-duration">Sem dados</dd></div><div><dt>Automação salva</dt><dd id="schedule-saved-active">Sem dados</dd></div></dl></div>
+            <p id="schedule-draft-note" class="settings-note">Aguardando a configuração confirmada.</p>
+            <div class="settings-fields"><label class="settings-field" for="input-hora"><span class="field-caption"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>Horário</span><input type="time" id="input-hora"></label><label class="settings-field" for="input-duracao"><span class="field-caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6m-3 0v3m0 5v5m5-9 2-2"/><circle cx="12" cy="14" r="8"/></svg>Duração (min)</span><input type="number" id="input-duracao" placeholder="Duração (min)"></label></div>
+            <label class="settings-field" for="input-ativo">Automação<select id="input-ativo"><option value="on">Ativada</option><option value="off">Desativada</option></select></label>
+            <div class="settings-calendar"><div><strong>Dias do mês</strong><p id="settings-days" class="settings-note">Consulte os dias no calendário.</p></div><button class="btn btn-outline" onclick="abrirCalendario()">Selecionar dias</button></div>
+            <p class="settings-note">Confirmar os dias prepara a seleção. Use Gravar configuração para enviar o agendamento. Todas as travas continuam obrigatórias.</p>
+            <div class="settings-actions"><button id="schedule-save" class="btn btn-primary" onclick="salvarAgendamento()">Gravar configuração</button></div><p id="schedule-feedback" class="settings-feedback" role="status"></p>
+        </section>
+
+    </div>
+</section>
+<section id="history-section" data-app-section="history" class="app-section" aria-labelledby="history-heading" hidden>
+<header class="section-heading"><span class="hydra-eyebrow">HYDRA-S ANALYTICS / CENTRAL DE MONITORAMENTO</span><h2 id="history-heading" tabindex="-1">Histórico e Eventos</h2><p>Acompanhe as leituras, os acionamentos e os eventos do sistema.</p></header>
+</section>
+<section id="settings-section" data-app-section="settings" class="app-section" aria-labelledby="settings-heading" hidden>
+<header class="section-heading"><span class="hydra-eyebrow">SEU AMBIENTE DE OPERAÇÃO</span><h2 id="settings-heading" tabindex="-1">Configurações</h2><p>Seu cultivo, sua rotina e os parâmetros da simulação, em um só lugar.</p></header><p class="settings-banner">SIMULAÇÃO · sensores virtuais. Firmware NÃO VALIDADO fisicamente.</p><div class="section-content settings-grid"></div>
+</section>
+</main>
+
+<div id="modal-doc" class="modal" role="dialog" aria-modal="true" aria-labelledby="documentation-title" aria-describedby="documentation-description">
+    <div class="modal-content documentation-dialog">
+        <span class="documentation-icon" aria-hidden="true"><i class="ph ph-file-text"></i></span>
+        <h3 id="documentation-title">Documentação do Sistema</h3>
+        <p id="documentation-description">Consulte as informações e orientações do HYDRA-S em um só documento.</p>
+        <div class="documentation-actions">
+            <button class="btn btn-primary" onclick="baixarDocumentacao()"><i class="ph ph-download-simple" aria-hidden="true"></i> Baixar documentação</button>
+            <button class="btn btn-outline" onclick="fecharDoc()">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-calendario" class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
+    <div class="modal-content">
+        <h3 id="calendar-title" style="margin-top: 0; font-size: 20px; display: flex; align-items: center; gap: 10px;"><i class="ph ph-calendar-check" style="color: var(--accent);"></i> Dias de Ativação</h3>
+        <p style="font-size: 14px; color: var(--text-secondary);">Selecione em quais dias do mês a automação deve atuar.</p>
+        <p id="calendar-selection" class="calendar-selection" role="status">Nenhum dia marcado.</p>
+        <div class="month-picker" id="calendario-dias-mes"></div>
+        <button class="btn btn-primary" style="margin-top: 28px;" onclick="fecharCalendario()">Confirmar Seleção</button>
+    </div>
+</div>
+
+<div id="modal-perfil" class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-perfil">
+    <div class="modal-content">
+        <h3 id="titulo-modal-perfil" style="margin-top: 0; font-size: 20px; display: flex; align-items: center; gap: 10px;"><i class="ph ph-plant" style="color: var(--success);"></i> Novo Perfil</h3>
+        <label for="nome-perfil" style="font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; display: block;">NOME DO PERFIL</label>
+        <input type="text" id="nome-perfil" placeholder="Ex: Orquídeas">
+        <label for="limite-perfil" style="font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; display: block; margin-top: 16px;">LIMITE CONFIGURADO DE UMIDADE (%)</label>
+        <input type="number" id="limite-perfil" placeholder="Ex: 20">
+        <input type="hidden" id="id-perfil-editando" value="">
+        <div style="display: flex; gap: 14px; margin-top: 28px;">
+            <button class="btn btn-primary" onclick="salvarPerfil()">Gravar no Sistema</button>
+            <button class="btn btn-outline" onclick="fecharModalPerfil()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script src="/settings-view.js"></script>
+<script>
+    const socket = window.sdaSocket = io(location.search.includes('visitante=1')?'/visitante':'/',{auth: async callback => { try { const data=await window.sdaReady;callback({csrfToken:data.csrfToken}); } catch { location.replace('/login.html'); } }});
+    socket.on('system_status', renderStatus);
+    socket.on('connect_error', error => { if(error.data?.status===401)location.replace('/login.html'); });
+    socket.on('auth_error',()=>location.replace('/login.html'));
+    socket.on('command_error',data=>showToast(data.mensagem,'error'));
+    
+    let diasMesSelecionados = [];
+    let limiteUmidadeIdeal = 15;
+    let alertaAberto = false; 
+
+    // --- MODO CLARO / ESCURO ---
+    let temaAtual = localStorage.getItem('hydra_demo_tema') || 'dark';
+    function aplicarTema() {
+        const iconeTema = document.getElementById('icone-tema');
+        if(temaAtual === 'light') { document.body.classList.add('light-mode'); iconeTema.classList.replace('ph-moon', 'ph-sun'); } 
+        else { document.body.classList.remove('light-mode'); iconeTema.classList.replace('ph-sun', 'ph-moon'); }
+    }
+    function toggleTema() { temaAtual = temaAtual === 'dark' ? 'light' : 'dark'; localStorage.setItem('hydra_demo_tema', temaAtual); aplicarTema(); }
+    aplicarTema();
+
+    // --- NOTIFICAÇÕES ---
+    let notificacoes = JSON.parse(localStorage.getItem('sda_notificacoes_v2')) || [];
+    function atualizarPainelNotificacoes() {
+        const lista = document.getElementById('lista-notif');
+        const badge = document.getElementById('notif-badge');
+        lista.innerHTML = '';
+        if(notificacoes.length === 0) {
+            lista.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-secondary); font-size: 14px;">Nenhum alerta recente.</div>';
+            badge.style.display = 'none';
+        } else {
+            badge.style.display = 'flex'; badge.innerText = notificacoes.length;
+            [...notificacoes].reverse().forEach(n => {
+                let corIcone = n.tipo === 'alerta' ? 'var(--danger)' : 'var(--accent)';
+                let icone = n.tipo === 'alerta' ? 'ph-warning' : 'ph-info';
+                const item=document.createElement('div');item.className='notif-item';
+                item.textContent=String(n.titulo)+' — '+String(n.hora);lista.appendChild(item);
+            });
+        }
+    }
+    function adicionarNotificacao(titulo, tipo) {
+        let horaAtual = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        notificacoes.push({ titulo: titulo, hora: horaAtual, tipo: tipo });
+        if(notificacoes.length > 5) notificacoes.shift(); 
+        localStorage.setItem('sda_notificacoes_v2', JSON.stringify(notificacoes));
+        atualizarPainelNotificacoes();
+    }
+    function toggleNotificacoes() {
+        const painel = document.getElementById('painel-notif');
+        painel.style.display = painel.style.display === 'block' ? 'none' : 'block';
+        document.getElementById('notification-toggle').setAttribute('aria-expanded',String(painel.style.display === 'block'));
+    }
+    function limparNotificacoes() { notificacoes = []; localStorage.setItem('sda_notificacoes_v2', JSON.stringify(notificacoes)); atualizarPainelNotificacoes(); }
+    atualizarPainelNotificacoes();
+
+    // --- CLIMA E PREVISÃO JUNTADOS ---
+    let chovendo = false;
+    let modoSimulacao = false;
+
+    const tiposClima = {
+        ensolarado: { nome: 'Ensolarado', icone: 'ph-sun', cor: 'var(--warning)', chove: false, textoSec: 'Clima informativo • travas locais preservadas' },
+        nublado: { nome: 'Nublado', icone: 'ph-cloud', cor: 'var(--text-secondary)', chove: false, textoSec: 'Atenção à evaporação' },
+        chuvoso: { nome: 'Chuvoso', icone: 'ph-cloud-rain', cor: 'var(--accent)', chove: true, textoSec: 'Chuva ilustrativa • não altera o controlador' }
+    };
+
+    function aplicarClimaNaInterface(clima, temperaturaReal = "") {
+        const iconeEl = document.getElementById('icone-clima');
+        iconeEl.className = `ph-fill ${clima.icone}`;
+        iconeEl.style.color = clima.cor;
+        iconeEl.style.filter = `drop-shadow(0 0 20px ${clima.cor}60)`; 
+        
+        document.getElementById('overview-weather').dataset.available='true';
+        document.getElementById('overview-weather').dataset.source='simulation';
+        document.getElementById('weather-source').textContent='SIMULAÇÃO CLIMÁTICA';
+        document.getElementById('texto-clima').innerText = clima.nome + (temperaturaReal ? ` (${temperaturaReal}°C)` : " (Simulado)");
+        const statusTexto = document.getElementById('status-clima-rega');
+        statusTexto.innerText = clima.textoSec;
+        statusTexto.style.color = clima.chove ? 'var(--danger)' : 'var(--success)';
+        chovendo = clima.chove; 
+    }
+
+    // Apenas apresentação: não altera o serviço, cache ou decisões do controlador.
+    function renderWeatherObservation(result) {
+        const panel=document.getElementById('overview-weather'), data=result.offline?null:result.data;
+        const temperature=typeof data?.temperature==='number'&&Number.isFinite(data.temperature)?data.temperature:null;
+        const rainy=typeof data?.rainy==='boolean'?data.rainy:null;
+        const available=temperature!==null||rainy!==null;
+        panel.dataset.available=String(available);panel.dataset.source=available?'external':result.offline?'offline':'unavailable';
+        document.getElementById('weather-source').textContent=available?'CONSULTA EXTERNA':result.offline?'OFFLINE':'SEM DADOS';
+        document.getElementById('texto-clima').textContent=available?[temperature!==null?temperature+'°C':null,rainy===true?'Chuva informada':rainy===false?'Sem chuva informada':null].filter(Boolean).join(' · '):'Clima sem dados';
+        const icon=document.getElementById('icone-clima');icon.className='ph-fill '+(rainy===true?'ph-cloud-rain':'ph-cloud');icon.style.color='var(--accent)';icon.style.filter='none';
+    }
+
+    async function buscarClimaReal() {
+        modoSimulacao = false;
+        try {
+            const response = await window.sdaRequest('/api/clima');
+            const data = await response.json();
+            renderWeatherObservation(data);
+            document.getElementById('status-clima-rega').textContent=data.offline?'CLIMA OFFLINE • controle local preservado':'Clima via backend • informativo';
+            chovendo=false;
+        } catch {
+            renderWeatherObservation({offline:true});
+            document.getElementById('status-clima-rega').textContent='CLIMA OFFLINE • controle local preservado';
+        }
+    }
+
+    function atualizarClimaSimulado() {
+        modoSimulacao = true;
+        const arrayClimas = [tiposClima.ensolarado, tiposClima.nublado, tiposClima.chuvoso];
+        const climaSorteado = arrayClimas[Math.floor(Math.random() * arrayClimas.length)];
+        aplicarClimaNaInterface(climaSorteado);
+        showToast(`Modo de Simulação ativado: ${climaSorteado.nome}`, "warning");
+    }
+
+    buscarClimaReal();
+    setInterval(() => { if(!modoSimulacao) buscarClimaReal(); }, 30 * 60 * 1000);
+
+    // --- FUNÇÕES DA INTERFACE & TOASTS ---
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        let color = type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : type === 'warning' ? 'var(--warning)' : 'var(--accent)';
+        let icon = type === 'success' ? 'ph-check-circle' : type === 'error' ? 'ph-warning-circle' : 'ph-info';
+        toast.style.borderLeftColor = color;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.animation = 'fadeOut 0.4s ease forwards';
+            setTimeout(() => toast.remove(), 400);
+        }, 3600);
+    }
+
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); document.getElementById('icone-fullscreen').classList.replace('ph-corners-out', 'ph-corners-in'); } 
+        else { document.exitFullscreen(); document.getElementById('icone-fullscreen').classList.replace('ph-corners-in', 'ph-corners-out'); }
+    }
+
+    function abrirDoc() { document.getElementById("modal-doc").style.display = "flex"; }
+    function fecharDoc() { document.getElementById("modal-doc").style.display = "none"; }
+
+    function setBombaStatus(isPumping) {
+        if(isPumping===null){document.getElementById('texto-bomba').textContent='STATUS: DESCONHECIDO';document.getElementById('icone-bomba').classList.remove('spin-anim');return;}
+        const icone = document.getElementById('icone-bomba');
+        const texto = document.getElementById('texto-bomba');
+        if(isPumping) { icone.classList.remove('spin-anim'); texto.textContent = "BOMBA 3: SAÍDA LIGADA (confirmada)"; texto.classList.add('text-pumping'); } 
+        else { icone.classList.remove('spin-anim'); texto.textContent = "BOMBA 3: SAÍDA DESLIGADA (confirmada)"; texto.classList.remove('text-pumping'); }
+    }
+
+    // --- SISTEMA DE PERFIS ---
+    let perfisPadrao = [
+        { id: '15', nome: '🌵 Modo Cacto', limite: 15 }, { id: '30', nome: '🌱 Modo Gramado', limite: 30 },
+        { id: '45', nome: '🥬 Modo Hortaliça', limite: 45 }, { id: '60', nome: '🌴 Modo Tropical', limite: 60 }
+    ];
+    let meusPerfis = perfisPadrao;
+    let perfilAtivoId = '15';
+
+    function carregarSelectPerfis() {
+        const select = document.getElementById("seletorPlanta");
+        select.innerHTML = ""; 
+        meusPerfis.forEach(p => {
+            let opcao = document.createElement("option");
+            opcao.value = p.id; opcao.textContent = `${window.sdaSettings?.profileLabel(p.nome) ?? p.nome} (Limite ${p.limite}%)`;
+            if(p.id === perfilAtivoId) opcao.selected = true;
+            select.appendChild(opcao);
+        });
+        atualizarLimiteIdeal(false);
+        window.sdaSettings?.profiles(meusPerfis, perfilAtivoId); 
+    }
+
+    function atualizarLimiteIdeal(mostrarAviso = true) {
+        perfilAtivoId = document.getElementById("seletorPlanta").value;
+        const perfilEscolhido = meusPerfis.find(p => p.id === perfilAtivoId);
+        window.sdaSettings?.profiles(meusPerfis, perfilAtivoId);
+        if(perfilEscolhido) {
+            limiteUmidadeIdeal = parseInt(perfilEscolhido.limite);
+
+            if(mostrarAviso) { showToast(`Perfil alterado para: ${perfilEscolhido.nome}`, 'info'); persistirPerfis(); }
+            alertaAberto = false; 
+            if(mostrarAviso)carregarAgendamentoPerfil();
+        }
+    }
+
+    function abrirModalPerfil(modoEdicao) {
+        if(modoEdicao) {
+            const perfilAtual = meusPerfis.find(p => p.id === perfilAtivoId);
+            document.getElementById('titulo-modal-perfil').innerHTML = '<i class="ph ph-pencil-simple" style="color: var(--warning);"></i> Editar Perfil';
+            document.getElementById('nome-perfil').value = perfilAtual.nome; document.getElementById('limite-perfil').value = perfilAtual.limite; document.getElementById('id-perfil-editando').value = perfilAtual.id;
+        } else {
+            document.getElementById('titulo-modal-perfil').innerHTML = '<i class="ph ph-plus" style="color: var(--success);"></i> Novo Perfil';
+            document.getElementById('nome-perfil').value = ''; document.getElementById('limite-perfil').value = ''; document.getElementById('id-perfil-editando').value = '';
+        }
+        document.getElementById('modal-perfil').style.display = 'flex';
+    }
+
+    function fecharModalPerfil() { document.getElementById('modal-perfil').style.display = 'none'; }
+
+    async function salvarPerfil() {
+        const nome = document.getElementById('nome-perfil').value;
+        const limite = document.getElementById('limite-perfil').value;
+        const idEditando = document.getElementById('id-perfil-editando').value;
+
+        if(!nome || !limite) { showToast('Preencha o nome e o limite!', 'error'); return; }
+
+        if(idEditando !== '') {
+            let index = meusPerfis.findIndex(p => p.id === idEditando);
+            meusPerfis[index].nome = nome; meusPerfis[index].limite = limite;
+            showToast('Perfil atualizado!', 'success');
+        } else {
+            const novoId = 'perfil_' + Date.now();
+            meusPerfis.push({ id: novoId, nome: nome, limite: limite });
+            perfilAtivoId = novoId; 
+            showToast('Novo perfil criado!', 'success');
+        }
+        await persistirPerfis();
+        fecharModalPerfil(); carregarSelectPerfis(); 
+    }
+
+    async function excluirPerfil() {
+        if(meusPerfis.length <= 1) { showToast('Não é possível excluir o único perfil.', 'error'); return; }
+        if(confirm("Tem certeza que deseja excluir este perfil?")) {
+            meusPerfis = meusPerfis.filter(p => p.id !== perfilAtivoId);
+            await persistirPerfis();
+            perfilAtivoId = meusPerfis[0].id;
+            showToast('Perfil deletado.', 'warning'); carregarSelectPerfis();
+        }
+    }
+    carregarSelectPerfis();
+    async function carregarAgendamentoPerfil() {
+        if(!Number.isInteger(Number(perfilAtivoId)))return;
+        window.sdaSettings?.feedback('schedule-feedback','Carregando agendamento…','loading');
+        try {
+        const profileForView=perfilAtivoId;
+        const response=await window.sdaRequest('/api/agendamento?perfil='+encodeURIComponent(perfilAtivoId));
+        if(response.ok){const c=await response.json();document.getElementById('input-hora').value=c.hora;document.getElementById('input-duracao').value=c.duracao;document.getElementById('input-ativo').value=c.ativo?'on':'off';diasMesSelecionados=c.diasMes||[];window.sdaSettings?.days(diasMesSelecionados);window.sdaSettings?.scheduleConfirmed({...c,perfilPlantaId:profileForView});window.sdaSettings?.feedback('schedule-feedback','Agendamento carregado.');}
+        else window.sdaSettings?.feedback('schedule-feedback',(await response.json()).mensagem||'Agendamento indisponível.','error');
+        } catch { window.sdaSettings?.feedback('schedule-feedback','Não foi possível consultar o agendamento.','error'); }
+    }
+    async function persistirPerfis() {
+        window.sdaSettings?.feedback('profiles-feedback','Salvando perfis…','loading');
+        try {
+        const response=await window.sdaRequest('/api/perfis',{method:'PUT',body:JSON.stringify(meusPerfis.map(p=>({...p,selecionado:p.id===perfilAtivoId})))});
+        if(!response.ok){const message=(await response.json()).mensagem;showToast(message,'error');window.sdaSettings?.feedback('profiles-feedback',message,'error');throw new Error('Falha ao salvar perfis.');}
+        const fresh=await (await window.sdaRequest('/api/perfis')).json();
+        meusPerfis=fresh;perfilAtivoId=String((fresh.find(p=>p.selecionado)||fresh[0]).id);carregarSelectPerfis();carregarAgendamentoPerfil();
+        window.sdaSettings?.feedback('profiles-feedback','Perfis salvos.','success');
+        } catch(error) { window.sdaSettings?.feedback('profiles-feedback','Não foi possível salvar os perfis. Confira a conexão e a mensagem do sistema.','error');throw error; }
+    }
+    window.sdaReady.then(async data=>{
+        if(data.usuario.nivel!=='master'){
+            document.getElementById('admin-link').hidden=true;
+            document.querySelectorAll('[onclick="regarManual()"], [onclick="pararRega()"]').forEach(el=>el.disabled=true);
+        }
+        window.sdaSettings?.feedback('profiles-feedback','Carregando perfis…','loading');
+        try {
+        const response=await window.sdaRequest('/api/perfis');
+        if(!response.ok)throw new Error('Perfis indisponíveis.');
+        const profiles=await response.json();
+        if(profiles.length){meusPerfis=profiles;perfilAtivoId=String((profiles.find(p=>p.selecionado)||profiles[0]).id);carregarSelectPerfis();}
+        else if(!data.visitor) await persistirPerfis(); else carregarSelectPerfis();
+        carregarAgendamentoPerfil();
+        window.sdaSettings?.feedback('profiles-feedback','Perfis carregados.');
+        } catch { window.sdaSettings?.feedback('profiles-feedback','Não foi possível carregar os perfis. Valores exibidos podem ser os padrões locais.','error'); }
+    });
+
+    // --- SOCKETS REAIS ---
+    socket.on('config_atual', (config) => {
+        if(config.perfilPlantaId&&Number(perfilAtivoId)!==config.perfilPlantaId)return;
+        document.getElementById('input-hora').value = config.hora;
+        document.getElementById('input-duracao').value = config.duracao;
+        document.getElementById('input-ativo').value = config.ativo ? "on" : "off";
+        diasMesSelecionados = config.diasMes || [];
+        window.sdaSettings?.days(diasMesSelecionados);
+        window.sdaSettings?.scheduleConfirmed(config);
+    });
+
+    socket.on('connect', () => {
+        document.getElementById('status-conexao').innerText = "Servidor conectado • aguardando telemetria";
+        document.getElementById('dot-status').className = "dot online";
+    });
+
+    socket.on('disconnect', () => {
+        document.getElementById('status-conexao').innerText = "Sistema Offline";
+        document.getElementById('dot-status').className = "dot offline";
+    });
+
+    socket.on('aviso_agendamento', (msg) => {
+        const tipo = /ALERTA|cancelad|interrompid/i.test(msg) ? 'alerta' : 'info';
+        showToast(msg, tipo === 'alerta' ? 'warning' : 'success');
+        adicionarNotificacao(msg, tipo);
+    });
+
+    socket.on('status_bomba', (ligada) => setBombaStatus(ligada));
+
+    socket.on('estado_sistema', (state) => {
+        const valid=state.connected;
+        for(const [text,bar,value,unit] of [['texto-umidade','prog-umidade',state.solo,'%'],['texto-temp','prog-temp',state.temperatura,'°C'],['texto-umid-ar','prog-umid-ar',state.umidade_ar,'%'],['texto-agua','prog-agua',state.caixa,'%']]){
+            const known=valid&&typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=(text==='texto-temp'?60:100);
+            document.getElementById(text).textContent=known?value.toFixed(1)+unit:'sem dados';
+            document.getElementById(bar).style.width=known?Math.max(0,Math.min(100,value))+'%':'0%';
+        }
+        document.getElementById('card-solo').classList.toggle('glow-danger',valid&&state.solo!==null&&state.solo<limiteUmidadeIdeal);
+        document.getElementById('status-conexao').textContent=valid?(state.simulate?'SIMULAÇÃO conectada':'Arduino conectado'):(state.simulate?'SIMULAÇÃO sem dados':'Arduino desconectado — sem dados');
+    });
+
+    // --- CALENDÁRIO ---
+    function abrirCalendario() { gerarCalendarioMes(); document.getElementById("modal-calendario").style.display = "flex"; }
+    function fecharCalendario() { document.getElementById("modal-calendario").style.display = "none"; window.sdaSettings?.days(diasMesSelecionados); }
+    function gerarCalendarioMes() {
+        const data = new Date(); const ultimoDia = new Date(data.getFullYear(), data.getMonth() + 1, 0).getDate();
+        const container = document.getElementById('calendario-dias-mes'); container.innerHTML = "";
+        for(let i = 1; i <= ultimoDia; i++) {
+            let div = document.createElement('button');div.type='button';div.setAttribute('aria-label','Dia '+i);div.setAttribute('aria-pressed',String(diasMesSelecionados.includes(i)));
+            div.className = 'day-box-month' + (diasMesSelecionados.includes(i) ? ' selected' : ''); div.innerText = i;
+            div.onclick = () => {
+                if(diasMesSelecionados.includes(i)) diasMesSelecionados = diasMesSelecionados.filter(d => d !== i);
+                else diasMesSelecionados.push(i);
+                gerarCalendarioMes();
+                container.querySelectorAll('button')[i-1]?.focus();
+            };
+            container.appendChild(div);
+        }
+        window.sdaSettings?.calendar();
+    }
+
+    async function salvarAgendamento() {
+        const dados={hora:document.getElementById('input-hora').value,duracao:Number(document.getElementById('input-duracao').value),ativo:document.getElementById('input-ativo').value==='on',diasMes:diasMesSelecionados,perfilPlantaId:Number(perfilAtivoId)};
+        window.sdaSettings?.scheduleSaving(dados);
+        window.sdaSettings?.feedback('schedule-feedback','Enviando agendamento…','loading');
+        try {
+        const response=await window.sdaRequest('/api/agendamento',{method:'PUT',body:JSON.stringify(dados)});
+        const message=response.ok?'Agendamento salvo.':(await response.json()).mensagem;
+        showToast(message,response.ok?'success':'error');
+        window.sdaSettings?.feedback('schedule-feedback',message,response.ok?'success':'error');
+        window.sdaSettings?.scheduleFinished(response.ok);
+        } catch { window.sdaSettings?.scheduleFinished(false);window.sdaSettings?.feedback('schedule-feedback','Não foi possível enviar o agendamento. Seus valores continuam no formulário.','error'); }
+
+    }
+    async function regarManual() {
+        if(!confirm('Confirmar irrigação? As travas do controlador continuam obrigatórias.'))return;
+        const response=await window.sdaRequest('/api/rega',{method:'POST',body:JSON.stringify({minutos:Number(document.getElementById('tempo-manual').value)})});
+        if(!response.ok)showToast((await response.json()).mensagem,'error');
+    }
+    async function pararRega() {
+        const response=await window.sdaRequest('/api/rega',{method:'DELETE'});
+        if(!response.ok)showToast((await response.json()).mensagem,'error');
+    }
+
+    // Fechar painel notificação
+    document.addEventListener('click', function(event) {
+        const painelNotif = document.getElementById('painel-notif');
+        const relativeBtn = document.querySelector('.notification-wrapper');
+        if (painelNotif.style.display === 'block' && !relativeBtn?.contains(event.target)) {
+            painelNotif.style.display = 'none';
+            document.getElementById('notification-toggle')?.setAttribute('aria-expanded','false');
+        }
+    });
+
+    // --- GRÁFICO E EXPORTAÇÕES ---
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = 'Inter';
+    
+    const ctx = document.getElementById('graficoUmidade').getContext('2d');
+    let gradient = ctx.createLinearGradient(0, 0, 0, 320);
+    gradient.addColorStop(0, 'rgba(56, 189, 248, 0.5)');
+    gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+    const grafico = new Chart(ctx, {
+        type: 'line',
+        data: { 
+            labels: [], 
+            datasets: [{ 
+                label: 'Umidade relativa do sensor (%)', 
+                data: [], 
+                borderColor: '#38bdf8', 
+                tension: 0,
+                fill: true, 
+                backgroundColor: gradient, 
+                borderWidth: 3, 
+                pointBackgroundColor: '#0f1115', 
+                pointBorderColor: '#38bdf8', 
+                pointBorderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4
+            }] 
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            animation: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? false : {duration:250}, 
+            plugins: { 
+                legend: { display: false }, 
+                tooltip: { 
+                    mode: 'index', 
+                    intersect: false,
+                    backgroundColor: 'rgba(15, 17, 21, 0.9)',
+                    titleColor: '#e6f5ff',
+                    bodyColor: '#e6f5ff',
+                    displayColors: false,
+                    cornerRadius: 10,
+                    callbacks: {label: item => item.raw == null ? 'Sem dados' : item.raw + '% · escala relativa'},
+                    titleFont: { size: 13 },
+                    bodyFont: { size: 14, weight: 'bold' },
+                    padding: 12,
+                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderWidth: 1
+                } 
+            }, 
+            scales: { 
+                y: { min: 0, max: 100, ticks:{stepSize:25,callback:value=>value+'%'}, grid: { color: 'rgba(255,255,255,0.05)', drawBorder: false } },
+                x: { grid: { display: false, drawBorder: false }, ticks: {autoSkip:true,maxTicksLimit:6,maxRotation:0,minRotation:0,font:{size:10}} } 
+            }, 
+            interaction: { mode: 'nearest', axis: 'x', intersect: false } 
+        }
+    });
+
+    let overviewLight;
+    function updateOverviewChartTheme(){
+        if(!grafico.options?.scales)return;
+        const light=document.body.classList.contains('light-mode');if(light===overviewLight)return;overviewLight=light;
+        const color=getComputedStyle(document.body).getPropertyValue('--text-secondary').trim()||'#94a3b8';
+        for(const key of ['x','y']){grafico.options.scales[key].ticks={...grafico.options.scales[key].ticks,color};}
+        grafico.options.scales.y.grid.color=light?'rgba(20,50,70,.08)':'rgba(180,220,240,.07)';grafico.update('none');
+    }
+    new MutationObserver(updateOverviewChartTheme).observe(document.body,{attributes:true,attributeFilter:['class']});updateOverviewChartTheme();
+    socket.on('historico_grafico', (historico) => {
+        document.getElementById('overview-chart-empty').hidden=historico.some(p=>typeof p.umidade==='number'&&Number.isFinite(p.umidade));
+        grafico.data.labels = historico.map(p => p.hora);
+        grafico.data.datasets[0].data = historico.map(p => p.umidade);
+        grafico.update('none');
+    });
+
+    function baixarRelatorio() { location.href='/api/leituras.csv'+(window.sdaHistoryQuery?window.sdaHistoryQuery():''); }
+
+    function baixarDocumentacao() {
+        const conteudo = `Documentação Técnica: Central de Controle Hídrico (SDA)\n\n1. Visão Geral...\n\n(DOCUMENTAÇÃO COMPLETA GERADA PELO SISTEMA)`;
+        const blob = new Blob(['\ufeff' + conteudo], { type: 'application/msword' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'Documentacao_Tecnica_SDA.doc';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url); showToast("Documentação gerada com sucesso!", "success");
+    }
+</script>
+<script src="/ui-sections.js"></script>
+<script src="/digital-twin.js"></script>
+<script src="/maquete.js"></script>
+<script src="/reservoir-monitoring.js"></script>
+<script src="/history-view.js"></script>
+<script src="/monitoring.js"></script>
+<script src="/assistant-markdown.js"></script>
+<script src="/assistant.js"></script>
+<script src="/ui-navigation.js"></script>
+<script src="/ui-polish.js"></script>
+</body>
+</html>
